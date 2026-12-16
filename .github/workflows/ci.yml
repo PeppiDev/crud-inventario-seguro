@@ -1,0 +1,57 @@
+# Adaptado del laboratorio "Git, PR y CI en pareja".
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # Base temporal: existe solo durante el job. CI no conoce la de Neon.
+    services:
+      postgres:
+        image: postgres:18  # misma versión mayor que Neon
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: solo-ci
+          POSTGRES_DB: ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    # Valores ficticios, sin uso en producción.
+    env:
+      DJANGO_SECRET_KEY: solo-ci-sin-uso-en-produccion-0123456789-abcdefghijklmnopqrstuvwxyz
+      DATABASE_URL: postgresql://ci:solo-ci@localhost:5432/ci
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+          cache: pip
+
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements.txt
+
+      - name: Comprobar configuración
+        run: |
+          python manage.py check --deploy
+          python manage.py makemigrations --check --dry-run
+
+      - name: Ejecutar pruebas
+        run: python manage.py test --verbosity 2

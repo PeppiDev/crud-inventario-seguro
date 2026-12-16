@@ -21,8 +21,6 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 from .forms import ProductoForm
 from .models import Producto
 
-PERMISO_VER_TODOS = 'inventario.ver_todos'
-
 
 @method_decorator(never_cache, name='dispatch')
 class PrivadoMixin(LoginRequiredMixin):
@@ -40,10 +38,7 @@ class ConsultaMixin(PrivadoMixin):
     """Para lectura: los propios, o todos si el usuario es supervisor."""
 
     def get_queryset(self):
-        productos = Producto.objects.select_related('propietario')
-        if self.request.user.has_perm(PERMISO_VER_TODOS):
-            return productos.exclude(propietario__isnull=True)
-        return productos.filter(propietario=self.request.user)
+        return Producto.objects.select_related('propietario').visibles_para(self.request.user)
 
 
 class ProductoListView(ConsultaMixin, ListView):

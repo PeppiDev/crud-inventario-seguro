@@ -1,10 +1,11 @@
 # CRUD Inventario (Django) — Desarrollo Seguro
 
 CRUD de productos de inventario con login y permisos por usuario.
-Evaluación 2 (validación en servidor, SonarQube) y Evaluación 3 (login,
-Docker y OWASP ZAP).
+Evaluación 2 (validación en servidor, SonarQube), Evaluación 3 (login,
+Docker y OWASP ZAP) y Evaluación 4 (API, Render con Neon y CI/CD).
 
-- Python 3.13, Django 5.2 LTS, gunicorn + WhiteNoise, SQLite
+- Python 3.13, Django 5.2 LTS, Django REST Framework, gunicorn + WhiteNoise
+- PostgreSQL en el despliegue y en CI; SQLite en el laboratorio local
 - Modelo `Producto`: nombre, categoría (opción cerrada), cantidad (0–9999),
   correo del proveedor y propietario
 
@@ -18,6 +19,43 @@ Docker y OWASP ZAP).
 | Superusuario | Administración en `/admin/`. |
 
 El cierre de sesión solo acepta POST con token CSRF.
+
+## API
+
+Autenticación: cabecera `Authorization: Token <token>`. Entrada y salida en JSON.
+
+| Método y ruta | Entrada | Respuestas |
+|---|---|---|
+| `POST /api/token/` | `username`, `password` | 200 `{"token"}`, 400, 401, 429 (10 intentos por minuto y cuenta) |
+| `DELETE /api/token/` | — | 204 (token revocado), 401 |
+| `GET /api/productos/` | `?page=` | 200 `{"count","next","previous","results"}`, 401 |
+| `POST /api/productos/` | `nombre`, `categoria`, `cantidad`, `correo_proveedor` | 201, 400, 401 |
+| `GET /api/productos/<id>/` | — | 200, 401, 404 |
+| `PATCH /api/productos/<id>/` | cualquiera de los 4 campos | 200, 400, 401, 403, 404 |
+| `DELETE /api/productos/<id>/` | — | 204, 401, 403, 404 |
+| `GET /healthz/` | — | 200 `{"status","database","commit"}`, 503 |
+
+Un producto ajeno da 404 a un operador. El supervisor puede verlo, así que al
+intentar modificarlo recibe 403. CORS se aplica solo a `/api/` y autoriza los
+orígenes de `DJANGO_CORS_ORIGINS` (en local, `http://localhost:5500`).
+
+## Despliegue y CI/CD
+
+| Render | Valor |
+|---|---|
+| Build | `./build.sh` |
+| Start | `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --access-logfile -` |
+| Auto-Deploy | Off: publica solo `cd.yml` |
+| Variables | `DJANGO_SECRET_KEY`, `DATABASE_URL` (Neon, conexión directa), `DJANGO_DEBUG=False`, `DJANGO_HTTPS=True` |
+| Variables temporales | `BOOTSTRAP_{ADMIN,ANA,BETO,SOFIA}_PASSWORD`, se borran tras el primer acceso |
+
+Un solo worker, porque el límite de intentos se cuenta en la memoria del proceso.
+
+- `ci.yml` (job `test`): en PR y push a `main`, instala, comprueba la
+  configuración y ejecuta las pruebas sobre un PostgreSQL temporal.
+- `cd.yml`: cuando CI aprueba un push a `main`, pide a Render ese mismo commit y
+  espera a que `/healthz/` lo informe. Usa el secreto `RENDER_DEPLOY_HOOK_URL` y
+  la variable `RENDER_APP_URL`.
 
 ## Laboratorio con Docker Compose
 

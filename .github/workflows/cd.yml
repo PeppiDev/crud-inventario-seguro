@@ -1,0 +1,60 @@
+# Publica en Render el commit exacto de main que aprobó CI.
+name: CD
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+# El job no usa la API de GitHub ni descarga el código.
+permissions: {}
+
+concurrency:
+  group: produccion
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # "push" descarta los CI de pull requests, incluso los de un fork con rama "main".
+    # Sin RENDER_APP_URL el servicio aún no está configurado y el job se omite.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      vars.RENDER_APP_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      APP_URL: ${{ vars.RENDER_APP_URL }}
+
+    steps:
+      - name: Pedir el despliegue a Render
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          echo "Commit aprobado por CI: $SHA"
+          test -n "$DEPLOY_HOOK" || { echo "Falta el secreto RENDER_DEPLOY_HOOK_URL"; exit 1; }
+          codigo=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            --max-time 60 --request POST "${DEPLOY_HOOK}&ref=${SHA}")
+          echo "Respuesta de Render: $codigo"
+          case "$codigo" in 200|201|202) ;; *) exit 1 ;; esac
+
+      - name: Verificar la base y la revisión publicada
+        run: |
+          fin=$((SECONDS + 1200))
+          while [ "$SECONDS" -lt "$fin" ]; do
+            respuesta=$(curl --silent --fail --max-time 90 "${APP_URL%/}/healthz/" || true)
+            if jq --exit-status --arg sha "$SHA" \
+                '.status == "ok" and .database == "ok" and .commit == $sha' \
+                <<< "$respuesta" > /dev/null 2>&1; then
+              echo "Publicado y verificado: $respuesta"
+              echo "Commit \`$SHA\` publicado en $APP_URL" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "Aún no responde con $SHA; nuevo intento en 15 s"
+            sleep 15
+          done
+          echo "Render no publicó $SHA dentro del plazo"
+          exit 1
