@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 
+import dj_database_url
 from csp.constants import NONE, SELF
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
@@ -36,16 +37,35 @@ if not SECRET_KEY:
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DJANGO_DEBUG', 'False') == 'True'
 
-ALLOWED_HOSTS = os.getenv('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
+
+def lista_env(nombre, defecto=''):
+    """Lee una variable con valores separados por comas, sin elementos vacíos."""
+    return [v.strip() for v in os.getenv(nombre, defecto).split(',') if v.strip()]
+
+
+# Render define RENDER=true y el nombre público del servicio.
+EN_RENDER = 'RENDER' in os.environ
+
+ALLOWED_HOSTS = lista_env('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
+if os.getenv('RENDER_EXTERNAL_HOSTNAME'):
+    ALLOWED_HOSTS.append(os.environ['RENDER_EXTERNAL_HOSTNAME'])
+
+# Commit publicado; lo informa /healthz/ para que CD compruebe la versión.
+COMMIT = os.getenv('RENDER_GIT_COMMIT', 'local')
 
 # Perfil de transporte. True (por defecto) = el sitio se sirve por HTTPS, como en
-# PythonAnywhere: las cookies solo viajan cifradas y se envía HSTS.
+# Render: las cookies solo viajan cifradas y se envía HSTS.
 # El laboratorio Docker es HTTP en 127.0.0.1, por eso su .env pone False.
 HTTPS = os.getenv('DJANGO_HTTPS', 'True') == 'True'
 SESSION_COOKIE_SECURE = HTTPS
 CSRF_COOKIE_SECURE = HTTPS
 if HTTPS:
     SECURE_HSTS_SECONDS = 3600
+if EN_RENDER:
+    # El proxy de Render termina TLS y reenvía por HTTP con esta cabecera. Solo se
+    # confía en ella en Render: sin ese proxy, cualquier cliente podría falsificarla.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = True
 
 # Cookies y sesión (Evaluación 3, hallazgos ZAP 10010 y revisión de sesiones).
 # La app no lee csrftoken desde JavaScript, así que puede ser HttpOnly sin romper nada.
@@ -79,12 +99,17 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'rest_framework',
+    'rest_framework.authtoken',
+    'corsheaders',
     'inventario',
     'csp',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # Antes de cualquier middleware que pueda responder, para cubrir también los errores.
+    'corsheaders.middleware.CorsMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -118,13 +143,47 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        # En Docker la base vive en un volumen (/data), fuera de la imagen.
-        'NAME': os.getenv('DJANGO_SQLITE_PATH', BASE_DIR / 'db.sqlite3'),
+# DATABASE_URL apunta a PostgreSQL (Neon en Render, un contenedor temporal en CI).
+# Sin ella se usa SQLite, solo para el laboratorio local.
+DATABASE_URL = os.getenv('DATABASE_URL')
+if DATABASE_URL:
+    DATABASES = {
+        'default': dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=300,
+            conn_health_checks=True,  # Neon suspende la base y corta conexiones inactivas
+            ssl_require=EN_RENDER,
+        )
     }
+elif EN_RENDER:
+    # El disco de Render se borra en cada despliegue: no se permite caer a SQLite.
+    raise ImproperlyConfigured('Falta la variable de entorno DATABASE_URL.')
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            # En Docker la base vive en un volumen (/data), fuera de la imagen.
+            'NAME': os.getenv('DJANGO_SQLITE_PATH', BASE_DIR / 'db.sqlite3'),
+        }
+    }
+
+
+# API (Evaluación 4): solo JSON, autenticación por token y acceso cerrado por defecto.
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework.authentication.TokenAuthentication'],
+    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
+    'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
+    'DEFAULT_PARSER_CLASSES': ['rest_framework.parsers.JSONParser'],
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'PAGE_SIZE': 20,
+    'DEFAULT_THROTTLE_RATES': {'token': '10/min'},
 }
+
+# CORS: solo la API y solo los orígenes indicados. Por defecto, ninguno (así queda en
+# Render); el laboratorio local autoriza http://localhost:5500 en su .env.
+# No se aceptan cookies de otros orígenes (CORS_ALLOW_CREDENTIALS queda en False).
+CORS_URLS_REGEX = r'^/api/'
+CORS_ALLOWED_ORIGINS = lista_env('DJANGO_CORS_ORIGINS')
 
 
 # Password validation

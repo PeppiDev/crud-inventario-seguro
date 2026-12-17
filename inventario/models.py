@@ -3,6 +3,14 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
+class ProductoQuerySet(models.QuerySet):
+    def visibles_para(self, usuario):
+        """Los propios, o todos los que tienen dueño si el usuario es supervisor."""
+        if usuario.has_perm('inventario.ver_todos'):
+            return self.exclude(propietario__isnull=True)
+        return self.filter(propietario=usuario)
+
+
 class Producto(models.Model):
     CANTIDAD_MIN = 0
     CANTIDAD_MAX = 9999
@@ -30,6 +38,8 @@ class Producto(models.Model):
     )
     creado = models.DateTimeField(auto_now_add=True)
     actualizado = models.DateTimeField(auto_now=True)
+
+    objects = ProductoQuerySet.as_manager()
 
     class Meta:
         ordering = ['nombre']
