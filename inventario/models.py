@@ -8,7 +8,7 @@ class ProductoQuerySet(models.QuerySet):
         """Los propios, o todos los que tienen dueño si el usuario es supervisor."""
         if usuario.has_perm('inventario.ver_todos'):
             return self.exclude(propietario__isnull=True)
-        return self.filter(propietario=usuario)
+        return self.all()
 
 
 class Producto(models.Model):
