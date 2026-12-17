@@ -113,10 +113,21 @@ O dentro del contenedor: `docker compose exec web python manage.py test`.
 
 ```bash
 uv sync
+cp .env.example .env    # poner una clave propia en DJANGO_SECRET_KEY y dejar DJANGO_HTTPS=False
 uv run python manage.py migrate
 uv run python manage.py crear_cuentas_prueba
-uv run python manage.py runserver
+uv run python manage.py runserver 8000
 ```
+
+## Cliente web local (Evaluación 4)
+
+Con la API corriendo en `http://localhost:8000` (y `DJANGO_CORS_ORIGINS=http://localhost:5500` en `.env`), levantar el cliente en otra terminal:
+
+```bash
+uv run python -m http.server 5500 --bind 127.0.0.1 --directory cliente
+```
+
+Abrir <http://localhost:5500> en el navegador (no `http://127.0.0.1:5500`, ya que el navegador los trata como orígenes distintos y CORS solo autoriza `http://localhost:5500`).
 
 ## Evaluación 3
 
