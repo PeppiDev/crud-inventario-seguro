@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 690" font-family="Noto Sans, Arial, sans-serif" font-size="15" fill="#222">
+<defs><marker id="f" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#444"/></marker>
+<marker id="r" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#E31B23"/></marker></defs>
+<rect x="10" y="10" width="1180" height="215" rx="10" fill="#F6F6F6" stroke="#999" stroke-dasharray="7 5"/>
+<text x="28" y="38" font-weight="bold" font-size="17">Laboratorio local (equipo de desarrollo, HTTP)</text>
+<g fill="#fff" stroke="#58595B" stroke-width="2"><rect x="40" y="65" width="290" height="130" rx="8"/><rect x="520" y="65" width="310" height="130" rx="8"/><rect x="960" y="65" width="200" height="130" rx="8"/></g>
+<g text-anchor="middle"><text x="185" y="97" font-weight="bold">Cliente web en el navegador</text><text x="185" y="122">http://localhost:5500</text><text x="185" y="147">HTML y JavaScript</text><text x="185" y="172">token solo en memoria</text>
+<text x="675" y="97" font-weight="bold">Django (API)</text><text x="675" y="122">http://localhost:8000</text><text x="675" y="147">CORS: solo localhost:5500</text><text x="675" y="172">clave secreta en .env, fuera de Git</text>
+<text x="1060" y="115" font-weight="bold">SQLite local</text><text x="1060" y="142">datos ficticios</text></g>
+<g stroke="#444" stroke-width="2" marker-end="url(#f)"><line x1="330" y1="130" x2="517" y2="130"/><line x1="830" y1="130" x2="957" y2="130"/></g>
+<text x="424" y="112" text-anchor="middle" font-size="13">fetch con token</text><text x="424" y="153" text-anchor="middle" font-size="13">orígenes distintos</text>
+<rect x="10" y="255" width="560" height="425" rx="10" fill="#FDF3F3" stroke="#E31B23" stroke-dasharray="7 5"/>
+<text x="28" y="284" font-weight="bold" font-size="17">GitHub: código y CI/CD</text>
+<g fill="#fff" stroke="#58595B" stroke-width="2"><rect x="40" y="305" width="225" height="90" rx="8"/><rect x="310" y="305" width="235" height="90" rx="8"/><rect x="40" y="440" width="225" height="90" rx="8"/><rect x="310" y="440" width="235" height="90" rx="8"/></g>
+<g text-anchor="middle"><text x="152" y="335" font-weight="bold">Pull request</text><text x="152" y="360">revisión del otro</text><text x="152" y="380">integrante</text>
+<text x="427" y="335" font-weight="bold">CI: job test</text><text x="427" y="360">PR y push a main</text><text x="427" y="380">PostgreSQL 18 temporal</text>
+<text x="152" y="478" font-weight="bold">main protegida</text><text x="152" y="503">aprobación + check test</text>
+<text x="427" y="470" font-weight="bold">CD: job deploy</text><text x="427" y="493">solo si CI aprobó</text><text x="427" y="514">un push a main</text></g>
+<rect x="40" y="565" width="505" height="90" rx="8" fill="#58595B"/><g fill="#fff" text-anchor="middle"><text x="292" y="593" font-weight="bold">Secretos y variables de GitHub</text><text x="292" y="617">Secreto: RENDER_DEPLOY_HOOK_URL</text><text x="292" y="640">Variable: RENDER_APP_URL · sin credenciales de Neon</text></g>
+<g stroke="#444" stroke-width="2" marker-end="url(#f)"><line x1="265" y1="350" x2="307" y2="350"/><line x1="152" y1="395" x2="152" y2="437"/><line x1="310" y1="388" x2="262" y2="440"/><line x1="427" y1="565" x2="427" y2="533"/></g>
+<line x1="265" y1="470" x2="322" y2="397" stroke="#444" stroke-width="2" marker-end="url(#f)"/><line x1="450" y1="395" x2="450" y2="437" stroke="#444" stroke-width="2" marker-end="url(#f)"/>
+<rect x="640" y="255" width="550" height="425" rx="10" fill="#F6F6F6" stroke="#58595B" stroke-dasharray="7 5"/>
+<text x="658" y="284" font-weight="bold" font-size="17">Despliegue en la nube (Ohio, HTTPS)</text>
+<g fill="#fff" stroke="#58595B" stroke-width="2"><rect x="790" y="305" width="370" height="120" rx="8"/><rect x="790" y="565" width="370" height="90" rx="8"/></g>
+<g text-anchor="middle"><text x="975" y="335" font-weight="bold">Render: gunicorn + Django</text><text x="975" y="360">crud-inventario-seguro.onrender.com</text><text x="975" y="384">DEBUG=False · Auto-Deploy Off</text><text x="975" y="408">CORS sin orígenes · /healthz/</text>
+<text x="975" y="600" font-weight="bold">Neon: PostgreSQL 18</text><text x="975" y="627">datos persistentes, solo conexiones TLS</text></g>
+<rect x="790" y="450" width="370" height="66" rx="8" fill="#58595B"/><g fill="#fff" text-anchor="middle"><text x="975" y="477" font-weight="bold">Variables de entorno de Render</text><text x="975" y="501">DJANGO_SECRET_KEY · DATABASE_URL</text></g>
+<line x1="975" y1="516" x2="975" y2="562" stroke="#444" stroke-width="2" marker-end="url(#f)"/><text x="988" y="545" font-size="13">TLS (sslmode=require)</text>
+<g stroke="#E31B23" stroke-width="2.5" fill="none" marker-end="url(#r)"><path d="M545,470 L660,470 L660,345 L787,345"/><path d="M545,505 L700,505 L700,395 L787,395"/></g>
+<g font-size="13" fill="#E31B23"><text x="650" y="318">1. deploy hook</text><text x="667" y="335">con el SHA</text><text x="706" y="440">2. /healthz/</text></g>
+</svg>

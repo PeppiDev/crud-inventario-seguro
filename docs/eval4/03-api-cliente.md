@@ -40,7 +40,7 @@ Ejecutamos los cuatro escenarios desde Chromium con DevTools abierto en **Networ
 
 #### P1. Consulta, escritura válida y rechazo de entrada inválida
 
-No repetimos el rango `0–9999` en el cliente (`novalidate`): el valor `10000` viaja hasta `POST /api/productos/` para comprobar la validación del servidor. Verificamos que la entrada inválida no modificó datos comparando el contador `count` devuelto por `GET /api/productos/` antes y después del intento: permaneció en `2` y la respuesta `400` devolvió el error en el campo `cantidad` sin insertar filas nuevas.
+No repetimos el rango `0–9999` en el cliente (`novalidate`): el valor `10000` viaja hasta `POST /api/productos/` para comprobar la validación del servidor. Verificamos que la entrada inválida no modificó datos comparando el contador `count` de `GET /api/productos/`: era `2` antes del intento y siguió en `2` en la consulta posterior de ana (última captura de P4). La respuesta `400` indicó el error en el campo `cantidad`. La prueba automática `test_entrada_invalida_no_modifica_datos` comprueba lo mismo directamente en la base.
 
 ![P1 consulta](evidencia/cliente/p1_consulta.png)
 
@@ -52,7 +52,7 @@ No repetimos el rango `0–9999` en el cliente (`novalidate`): el valor `10000` 
 
 ![P1 entrada inválida](evidencia/cliente/p1_invalida.png)
 
-<p class="pie">P1 entrada inválida: se comprobó el envío de cantidad 10000. Se ve POST http://localhost:8000/api/productos/ con estado 400 Bad Request, el error del campo cantidad y el total del servidor sin cambios en 2 registros tras el GET previo. Importa porque demuestra que el servidor protege la integridad aunque alguien evite el cliente.</p>
+<p class="pie">P1 entrada inválida: se comprobó el envío de cantidad 10000. Se ve POST http://localhost:8000/api/productos/ con estado 400 Bad Request, el error del campo cantidad y el total de 2 registros que había informado el GET previo. Importa porque demuestra que el servidor protege la integridad aunque alguien evite el cliente.</p>
 
 #### P2. CORS desde origen autorizado y bloqueo en origen no autorizado
 
@@ -64,7 +64,7 @@ CORS lo aplica el navegador, no el servidor. El servidor anuncia qué orígenes 
 
 ![P2 origen bloqueado](evidencia/cliente/p2_bloqueado.png)
 
-<p class="pie">P2 bloqueado: se sirvió el mismo cliente en http://localhost:5501 y se intentó iniciar sesión. Network marca CORS error tras el preflight OPTIONS y Console informa el bloqueo por falta de Access-Control-Allow-Origin. Importa porque evita que otro sitio abierto en el navegador del usuario invoque la API y lea sus respuestas.</p>
+<p class="pie">P2 bloqueado: se sirvió el mismo cliente en http://localhost:5501 y se intentó iniciar sesión. Network marca CORS error tras el preflight OPTIONS y Console informa el bloqueo por falta de Access-Control-Allow-Origin. El encabezado de la página es un texto fijo; el origen real, http://localhost:5501, es el que informa la consola. Importa porque evita que otro sitio abierto en el navegador del usuario invoque la API y lea sus respuestas.</p>
 
 #### P3. Rechazo sin sesión y con credenciales inválidas
 
@@ -74,7 +74,7 @@ CORS lo aplica el navegador, no el servidor. El servidor anuncia qué orígenes 
 
 ![P3 credenciales erróneas](evidencia/cliente/p3_credenciales.png)
 
-<p class="pie">P3 credenciales erróneas: se comprobó el login con clave incorrecta (tapada en Payload). Se ve POST http://localhost:8000/api/token/ con estado 401 y un mensaje genérico que no distingue si falló el usuario o la contraseña. Importa porque impide obtener un token e inhibe la enumeración de cuentas.</p>
+<p class="pie">P3 credenciales erróneas: se comprobó el login con clave incorrecta (el cliente vacía el campo al enviarla). Se ve POST http://localhost:8000/api/token/ con estado 401 y un mensaje genérico que no distingue si falló el usuario o la contraseña. Importa porque impide obtener un token e inhibe la enumeración de cuentas.</p>
 
 #### P4. Aislamiento entre operadores y rol de supervisión
 
