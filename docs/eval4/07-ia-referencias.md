@@ -9,7 +9,7 @@ Usamos asistentes de programación con IA. El enunciado lo permite si se declara
 | Benjamín Ulloa | Claude Code (Anthropic): propuso el plan, escribió la API, la configuración, los workflows y sus pruebas, configuró GitHub, Neon y parte de Render, tomó capturas y redactó el borrador de estas secciones. Benjamín creó las cuentas y el servicio, cargó los secretos y autorizó cada acción en GitHub. |
 | Vicente Castillo | {{IA_VICENTE}} |
 
-La IA no aprobó ningún cambio: cada pull request lo aprobó el otro integrante en GitHub. Las capturas, los logs y los SHA vienen de ejecuciones reales del proyecto.
+La IA no aprobó ningún cambio: cada pull request lo aprobó el otro integrante desde su cuenta de GitHub. Para el PR #3, Claude Code ejecutó las pruebas, comprobó que detectaran cinco fallos introducidos a propósito y redactó el comentario de revisión que publicó Benjamín. Las capturas, los logs y los SHA vienen de ejecuciones reales del proyecto.
 
 ### 7.2 Referencias
 

@@ -28,15 +28,15 @@ DATABASES = {
 ### 4.2 Persistencia después de un redespliegue
 
 1. Con el commit `1088f00` publicado, ana creó por la API el producto «Registro de persistencia Eval 4».
-2. Publicamos un cambio nuevo mediante CD, commit `{{SHA_EXITO_CORTO}}`, que reconstruyó y reinició el servicio.
+2. Publicamos un cambio nuevo mediante CD, commit `ef99cdb`, que reconstruyó y reinició el servicio.
 3. Consultamos el mismo registro por la API y en Neon.
 
 | | Antes | Después |
 |---|---|---|
-| Commit en `/healthz/` | `1088f00` | `{{SHA_EXITO_CORTO}}` |
-| id | 1 | {{PERSIST_ID}} |
-| Creado | 2026-12-16 21:33:54,692924 | {{PERSIST_CREADO}} |
-| Consulta | {{PERSIST_ANTES_HORA}} | {{PERSIST_DESPUES_HORA}} |
+| Commit en `/healthz/` | `1088f00` | `ef99cdb` |
+| id | 1 | 1 |
+| Creado | 2026-12-16 21:33:54,692924 | 2026-12-16 21:33:54,692924 |
+| Consulta | 2026-12-16 21:46 | 2026-12-16 21:59 |
 
 ![Antes](evidencia/neon/registro_antes.jpg)
 
