@@ -27,3 +27,7 @@ logs/
 docs/eval3/Informe_Eval3.md
 docs/eval3/Informe_Eval3_Ulloa_Castillo.pdf
 *.render.html
+
+# Informe Eval 4: el PDF se genera aparte porque cita el commit entregado
+docs/eval4/*.pdf
+docs/eval4/datos.json
