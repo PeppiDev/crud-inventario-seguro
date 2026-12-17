@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cliente Web — Inventario API</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header class="encabezado">
+    <div>
+      <h1>Cliente Inventario API</h1>
+      <p class="subtitulo">Origen cliente: <code>http://localhost:5500</code> · API: <code>http://localhost:8000</code></p>
+    </div>
+    <div class="estado-sesion" id="estado-sesion">Sin sesión iniciada</div>
+  </header>
+
+  <section class="panel panel-resultado" aria-live="polite">
+    <h2>Último resultado HTTP</h2>
+    <div class="fila-resultado">
+      <span><strong>Método:</strong> <code id="res-metodo">—</code></span>
+      <span><strong>URL:</strong> <code id="res-url">—</code></span>
+      <span><strong>Estado:</strong> <span class="insignia" id="res-estado">Sin peticiones</span></span>
+    </div>
+    <p class="mensaje-resultado" id="res-mensaje">Realiza una acción para consultar la API.</p>
+    <ul class="lista-errores" id="res-errores"></ul>
+  </section>
+
+  <div class="rejilla">
+    <section class="panel">
+      <h2>1. Sesión (<code>/api/token/</code>)</h2>
+      <form id="form-login" novalidate>
+        <div class="campo">
+          <label for="login-username">Usuario</label>
+          <input id="login-username" name="username" type="text" autocomplete="off" placeholder="ana, beto o sofia">
+          <p class="error-campo" id="error-username"></p>
+        </div>
+        <div class="campo">
+          <label for="login-password">Contraseña</label>
+          <input id="login-password" name="password" type="password" autocomplete="off">
+          <p class="error-campo" id="error-password"></p>
+        </div>
+        <div class="acciones">
+          <button type="submit" class="btn">Iniciar sesión</button>
+          <button type="button" id="btn-logout" class="btn btn-secundario">Cerrar sesión</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>2. Consultar u operar por ID</h2>
+      <form id="form-por-id" novalidate>
+        <div class="campo">
+          <label for="input-id">ID del producto</label>
+          <input id="input-id" name="id" type="text" inputmode="numeric" placeholder="Ej.: 1">
+        </div>
+        <div class="acciones acciones-envolventes">
+          <button type="submit" class="btn">Consultar ID (GET)</button>
+          <button type="button" id="btn-patch-id" class="btn btn-secundario">Editar ID con formulario (PATCH)</button>
+          <button type="button" id="btn-delete-id" class="btn btn-peligro">Eliminar ID (DELETE)</button>
+        </div>
+      </form>
+      <div id="detalle-id" class="detalle-id" hidden>
+        <h3>Detalle del producto consultado</h3>
+        <dl id="detalle-lista" class="lista-definicion"></dl>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2 id="titulo-formulario">3. Crear producto</h2>
+    <p id="aviso-edicion" class="aviso-edicion" hidden></p>
+    <form id="form-producto" novalidate>
+      <div class="rejilla-formulario">
+        <div class="campo">
+          <label for="prod-nombre">Nombre</label>
+          <input id="prod-nombre" name="nombre" type="text" placeholder="Ej.: Resma carta">
+          <p class="error-campo" id="error-nombre"></p>
+        </div>
+        <div class="campo">
+          <label for="prod-categoria">Categoría</label>
+          <select id="prod-categoria" name="categoria">
+            <option value="oficina">Oficina (oficina)</option>
+            <option value="limpieza">Limpieza (limpieza)</option>
+            <option value="tecnologia">Tecnología (tecnologia)</option>
+            <option value="alimentos">Alimentos (alimentos)</option>
+          </select>
+          <p class="error-campo" id="error-categoria"></p>
+        </div>
+        <div class="campo">
+          <label for="prod-cantidad">Cantidad (0–9999 validado en servidor)</label>
+          <input id="prod-cantidad" name="cantidad" type="text" inputmode="numeric" placeholder="Ej.: 25">
+          <p class="error-campo" id="error-cantidad"></p>
+        </div>
+        <div class="campo">
+          <label for="prod-correo">Correo del proveedor</label>
+          <input id="prod-correo" name="correo_proveedor" type="text" placeholder="ventas@proveedor.cl">
+          <p class="error-campo" id="error-correo_proveedor"></p>
+        </div>
+      </div>
+      <div class="acciones">
+        <button type="submit" id="btn-guardar" class="btn">Crear producto (POST)</button>
+        <button type="button" id="btn-cancelar-edicion" class="btn btn-secundario" hidden>Cancelar edición</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="cabecera-lista">
+      <div>
+        <h2>4. Productos visibles</h2>
+        <p class="resumen-total">Total en servidor: <strong id="total-productos">—</strong></p>
+      </div>
+      <div class="acciones">
+        <button type="button" id="btn-anterior" class="btn btn-secundario" disabled>Anterior</button>
+        <button type="button" id="btn-siguiente" class="btn btn-secundario" disabled>Siguiente</button>
+        <button type="button" id="btn-listar" class="btn">Listar productos (GET)</button>
+      </div>
+    </div>
+
+    <div class="contenedor-tabla">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">Nombre</th>
+            <th scope="col">Categoría</th>
+            <th scope="col">Cantidad</th>
+            <th scope="col">Correo proveedor</th>
+            <th scope="col">Propietario</th>
+            <th scope="col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tabla-productos">
+          <tr>
+            <td colspan="7" class="celda-vacia">Pulsa «Listar productos (GET)» para consultar la API.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
